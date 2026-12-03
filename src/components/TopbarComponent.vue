@@ -29,6 +29,7 @@
     </nav>
 
     <div class="actions">
+      <FullNotificationLink />
       <!-- Modo admin: um botão só, que alterna e deixa claro o estado atual.
            Antes eram dois botões de texto, sem indicar em que modo você está. -->
       <button
@@ -98,6 +99,7 @@ import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { gsap } from 'gsap';
 import { useAuth } from '@/composables/useAuth';
+import FullNotificationLink from '@/components/FullNotificationLink.vue';
 import { useAdminMode } from '@/composables/useAdminMode';
 import { useSidebar } from '@/composables/useSidebar';
 
@@ -172,12 +174,14 @@ const breadcrumbs = computed(() => {
     '/contas': 'Contas',
     '/armazenamento': 'Armazenamento',
     '/devolucoes': 'Devoluções',
+    '/full': 'Agendamento Full',
     '/resumo-cobranca': 'Resumo de Cobrança',
     '/profile': 'Perfil',
     '/admin': 'Painel Administrativo',
     '/admin/users': 'Usuários',
     '/admin/cobrancas': 'Cobranças',
     '/admin/devolucoes': 'Devoluções',
+    '/admin/full': 'Agendamento Full',
     '/master/servicos-avulsos': 'Histórico de Serviços' // ROTA ADICIONADA
   };
   const parts = route.path.split('/').filter(Boolean);

@@ -37,7 +37,7 @@
 
 <script setup>
 import { onMounted, watch } from 'vue';
-import { useRouter, useRoute } from 'vue-router';
+import { useRouter } from 'vue-router';
 
 import ToastComponent from '@/components/ToastComponent.vue';
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
@@ -51,7 +51,6 @@ import { homeRouteFromStorage } from '@/utils/homeRoute';
 // silêncio se algum arquivo fosse renomeado.
 
 const router = useRouter();
-const route = useRoute();
 const { isAuthReady } = useAuth();
 
 onMounted(() => {
@@ -63,7 +62,8 @@ onMounted(() => {
         const payload = JSON.parse(atob(token.split('.')[1]));
         if (payload && payload.exp * 1000 > Date.now()) {
           // Só redireciona se estiver em / ou /auth
-          const current = route?.path;
+          // A rota ainda pode estar carregando o módulo da URL aberta.
+          const current = window.location.pathname;
           if (current === '/' || current === '/auth') {
             router.replace(homeRouteFromStorage());
           }

@@ -167,6 +167,7 @@ const baseNavItems = [
 ];
 
 const adminNavItems = [
+    { to: '/admin/full', text: 'Agendamento Full', iconOutline: '<path d="M4 9l8 -4l8 4v8l-8 4l-8 -4z M4 9l8 4l8 -4 M12 13v8 M8 7l8 4" />', iconSolid: '<path d="M4 9l8 -4l8 4v8l-8 4l-8 -4z M4 9l8 4l8 -4 M12 13v8 M8 7l8 4" />' },
     { to: '/admin/dashboard', text: 'Dashboard Master', iconOutline: '<path d="M12 13m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" /><path d="M13.45 11.55l2.05 -2.05" /><path d="M6.4 20a9 9 0 1 1 11.2 0z" />', iconSolid: '<path d="M12 13m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" /><path d="M13.45 11.55l2.05 -2.05" /><path d="M6.4 20a9 9 0 1 1 11.2 0z" />' },
     { to: '/admin', text: 'Tabelão de vendas', iconOutline: '<path d="M3 5a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14z" /><path d="M3 10h18" /><path d="M10 3v18" />', iconSolid: '<path d="M3 5a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14z" /><path d="M3 10h18" /><path d="M10 3v18" />' },
     { to: '/admin/separacao-itens', text: 'Separação de Itens', iconOutline: '<path d="M12 3l8 4.5v9l-8 4.5l-8 -4.5v-9l8 -4.5" /><path d="M12 12l8 -4.5" /><path d="M12 12v9" /><path d="M12 12l-8 -4.5" /><path d="M16 5.25l-8 4.5" />', iconSolid: '<path d="M12 3l8 4.5v9l-8 4.5l-8 -4.5v-9l8 -4.5" /><path d="M12 12l8 -4.5" /><path d="M12 12v9" /><path d="M12 12l-8 -4.5" /><path d="M16 5.25l-8 4.5" />' },
@@ -187,7 +188,7 @@ const navItems = computed(() => {
   if (userRole.value === 'master' && (isAdminMode.value || isAdminRoute.value)) {
     return adminNavItems;
   }
-  return baseNavItems;
+  return [...baseNavItems, { to: '/full', text: 'Agendamento Full', iconOutline: '<path d="M4 9l8 -4l8 4v8l-8 4l-8 -4z M4 9l8 4l8 -4 M12 13v8 M8 7l8 4" />', iconSolid: '<path d="M4 9l8 -4l8 4v8l-8 4l-8 -4z M4 9l8 4l8 -4 M12 13v8 M8 7l8 4" />' }];
 });
 
 onBeforeUpdate(() => { navLinksRef.value = []; });

@@ -15,6 +15,7 @@ const ManageUsersView = () => import('../views/ManageUsersView.vue');
 const MasterCobrancasView = () => import('../views/MasterCobrancasView.vue');
 const MasterDevolucoesView = () => import('../views/MasterDevolucoesView.vue');
 const DevolucoesView = () => import('../views/DevolucoesView.vue');
+const FullSchedulingView = () => import('../views/FullSchedulingView.vue');
 const ShopeeCallbackView = () => import('../views/ShopeeCallbackView.vue');
 const TikTokCallbackView = () => import('../views/TikTokCallbackView.vue');
 // MasterResumoCobranca e ServiceHistory NÃO têm rota própria: são componentes
@@ -185,6 +186,18 @@ const routes = [
     component: DashboardView,
     meta: { requiresAuth: true }
   },
+  {
+    path: '/full',
+    name: 'FullSchedulingView',
+    component: FullSchedulingView,
+    meta: { requiresAuth: true, noCache: true }
+  },
+  {
+    path: '/admin/full',
+    name: 'MasterFullSchedulingView',
+    component: FullSchedulingView,
+    meta: { requiresAuth: true, requiresMaster: true, noCache: true }
+  }
 ];
 
 const router = createRouter({
