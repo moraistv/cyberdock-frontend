@@ -416,15 +416,13 @@ export function useUserStorage(userId, onInitialLoad = null, options = {}) {
   };
 const updateSku = async (skuData) => {
   const currentUserId = userId.value;
-  
-  console.log('🔧 [useUserStorage] updateSku chamado com:', skuData)
-  console.log('🔧 [useUserStorage] package_type_id para atualização:', skuData?.package_type_id)
 
   if (!skuData?.id) {
     throw new Error('ID do SKU é obrigatório para atualização.');
   }
 
   const updatePayload = {
+    sku: skuData.sku,
     descricao: skuData.descricao,
     dimensoes: skuData.dimensoes,
     package_type_id: skuData.package_type_id,
@@ -433,18 +431,6 @@ const updateSku = async (skuData) => {
     // undefined some do JSON e o backend mantém o peso; null limpa.
     peso_kg: skuData.peso_kg
   };
-  
-  console.log('🔧 [useUserStorage] updatePayload:', updatePayload)
-  console.log('🔧 [useUserStorage] package_type_id no updatePayload:', updatePayload.package_type_id)
-
-  console.log('🔧 [useUserStorage] Enviando requisição PUT para:', `${API_BASE_URL}/storage/skus/${skuData.id}`)
-  console.log('🔧 [useUserStorage] Headers:', {
-    'Authorization': `Bearer ${token.value}`,
-    'Content-Type': 'application/json',
-    'Accept': 'application/json'
-  })
-  console.log('🔧 [useUserStorage] Body:', JSON.stringify(updatePayload))
-  
   const response = await fetch(`${API_BASE_URL}/storage/skus/${skuData.id}`, {
     method: 'PUT',
     headers: {
@@ -455,15 +441,15 @@ const updateSku = async (skuData) => {
     body: JSON.stringify(updatePayload)
   });
 
-  console.log('🔧 [useUserStorage] Response status:', response.status)
-  console.log('🔧 [useUserStorage] Response ok:', response.ok)
-
   if (!response.ok) throw new Error(await safeErrorMessage(response));
-  
-  console.log('🔧 [useUserStorage] SKU atualizado com sucesso, atualizando dados...')
-  await fetchSkus(currentUserId);
-  await fetchBillingSummary(currentUserId);
-  console.log('🔧 [useUserStorage] Dados atualizados com sucesso')
+
+  const state = userStorageCache[currentUserId];
+  const refresh = [fetchSkus(currentUserId), fetchBillingSummary(currentUserId)];
+  if (updatePayload.sku !== undefined && state?.movementsLoaded) {
+    const { page, limit } = state.movementPagination;
+    refresh.push(fetchAllMovements(currentUserId, page, limit));
+  }
+  await Promise.all(refresh);
 };
 
 const removeSku = async (skuId) => {

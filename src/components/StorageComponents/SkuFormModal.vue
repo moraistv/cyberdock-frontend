@@ -9,14 +9,17 @@
       <!-- SKU -->
       <div class="form-group" :class="{ 'has-error': errors.sku }">
         <label for="sku-code">Código SKU</label>
-        <input id="sku-code" type="text" v-model="editableSku.sku" :disabled="isEditing" required>
+        <input id="sku-code" type="text" v-model="editableSku.sku" maxlength="255" required>
         <small v-if="errors.sku" class="err">{{ errors.sku }}</small>
+        <small v-else-if="isEditing && editableSku.sku.trim() !== skuData?.sku" class="dica-campo">
+          Use o mesmo código do anúncio para manter a baixa de estoque das vendas vinculada a este produto.
+        </small>
       </div>
 
       <!-- Descrição -->
       <div class="form-group" :class="{ 'has-error': errors.descricao }">
         <label for="sku-description">Descrição do Produto</label>
-        <textarea id="sku-description" v-model="editableSku.descricao" rows="3" required></textarea>
+        <textarea id="sku-description" v-model="editableSku.descricao" rows="3" :required="!isEditing"></textarea>
         <small v-if="errors.descricao" class="err">{{ errors.descricao }}</small>
       </div>
 
@@ -138,17 +141,17 @@
       <div class="dims-grid">
         <div class="form-group" :class="{ 'has-error': errors.altura }">
           <label for="sku-height">Altura (cm)</label>
-          <input id="sku-height" type="number" v-model.number="editableSku.dimensoes.altura" min="0" step="0.1" required>
+          <input id="sku-height" type="number" v-model.number="editableSku.dimensoes.altura" min="0" step="0.1" :required="!isEditing">
           <small v-if="errors.altura" class="err">{{ errors.altura }}</small>
         </div>
         <div class="form-group" :class="{ 'has-error': errors.largura }">
           <label for="sku-width">Largura (cm)</label>
-          <input id="sku-width" type="number" v-model.number="editableSku.dimensoes.largura" min="0" step="0.1" required>
+          <input id="sku-width" type="number" v-model.number="editableSku.dimensoes.largura" min="0" step="0.1" :required="!isEditing">
           <small v-if="errors.largura" class="err">{{ errors.largura }}</small>
         </div>
         <div class="form-group" :class="{ 'has-error': errors.comprimento }">
           <label for="sku-length">Comprimento (cm)</label>
-          <input id="sku-length" type="number" v-model.number="editableSku.dimensoes.comprimento" min="0" step="0.1" required>
+          <input id="sku-length" type="number" v-model.number="editableSku.dimensoes.comprimento" min="0" step="0.1" :required="!isEditing">
           <small v-if="errors.comprimento" class="err">{{ errors.comprimento }}</small>
         </div>
       </div>
@@ -277,6 +280,11 @@ export default defineComponent({
       return props.activeKits || []
     })
 
+    const dimensionsChanged = computed(() => !props.isEditing || ['altura', 'largura', 'comprimento']
+      .some((key) => Number(editableSku.value.dimensoes[key]) !== Number(props.skuData?.dimensoes?.[key] ?? 0)))
+    const descriptionChanged = computed(() => !props.isEditing
+      || editableSku.value.descricao.trim() !== (props.skuData?.descricao ?? '').trim())
+
     const errors = computed(() => {
       const e = {}
       const s = editableSku.value
@@ -289,10 +297,13 @@ export default defineComponent({
       const qnt = props.isEditing ? 1 : Number(s?.quantidade)
 
       if (!sku) e.sku = 'Informe o código SKU.'
-      if (!desc) e.descricao = 'Informe a descrição.'
-      if (!Number.isFinite(alt) || alt <= 0) e.altura = 'Altura deve ser maior que 0.'
-      if (!Number.isFinite(lar) || lar <= 0) e.largura = 'Largura deve ser maior que 0.'
-      if (!Number.isFinite(com) || com <= 0) e.comprimento = 'Comprimento deve ser maior que 0.'
+      else if (sku.length > 255) e.sku = 'Informe um código SKU de até 255 caracteres.'
+      if (descriptionChanged.value && !desc) e.descricao = 'Informe a descrição.'
+      if (dimensionsChanged.value) {
+        if (!Number.isFinite(alt) || alt <= 0) e.altura = 'Altura deve ser maior que 0.'
+        if (!Number.isFinite(lar) || lar <= 0) e.largura = 'Largura deve ser maior que 0.'
+        if (!Number.isFinite(com) || com <= 0) e.comprimento = 'Comprimento deve ser maior que 0.'
+      }
       const erroPeso = erroDoPeso(s.peso_kg)
       if (erroPeso) e.peso_kg = erroPeso
       
@@ -343,13 +354,13 @@ export default defineComponent({
       const s = editableSku.value
       
       const payload = {
-        sku: String(s.sku).trim(),
-        descricao: String(s.descricao).trim(),
-        dimensoes: {
+        sku: props.isEditing && s.sku === props.skuData?.sku ? undefined : String(s.sku).trim(),
+        descricao: descriptionChanged.value ? String(s.descricao).trim() : undefined,
+        dimensoes: dimensionsChanged.value ? {
           altura: Number(s.dimensoes.altura),
           largura: Number(s.dimensoes.largura),
           comprimento: Number(s.dimensoes.comprimento),
-        },
+        } : undefined,
         // kg com até 3 casas, ou null (sem peso). Inválido não chega aqui: o salvar fica bloqueado.
         peso_kg: lerPesoKg(s.peso_kg),
         package_type_id: s.package_type_id ?? null,
