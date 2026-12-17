@@ -10,6 +10,7 @@ const StorageEntryView = () => import('../views/StorageEntryView.vue');
 const KitParentView = () => import('../views/KitParentView.vue');
 const ResumoCobranca = () => import('../views/ResumoCobranca.vue');
 const AdminView = () => import('../views/AdminView.vue');
+const ManagementDashboardView = () => import('../views/ManagementDashboardView.vue');
 const MasterDashboardView = () => import('../views/MasterDashboardView.vue');
 const ManageUsersView = () => import('../views/ManageUsersView.vue');
 const MasterCobrancasView = () => import('../views/MasterCobrancasView.vue');
@@ -54,6 +55,12 @@ const routes = [
     name: 'MasterDashboardView',
     component: MasterDashboardView,
     meta: { requiresAuth: true, requiresMaster: true }
+  },
+  {
+    path: '/admin/gestao',
+    name: 'ManagementDashboardView',
+    component: ManagementDashboardView,
+    meta: { requiresAuth: true, requiresMaster: true, noCache: true }
   },
   {
     // O tabelão continua em /admin para não invalidar link salvo nem histórico;
