@@ -1,6 +1,6 @@
 <template>
   <section class="management-panel">
-    <header><span class="chart-icon"><ManagementIcon :name="type === 'donut' ? 'donut' : type === 'ranking' ? 'rank' : 'bars'" /></span><div><h2>{{ title }}</h2><p v-if="subtitle">{{ subtitle }}</p></div></header>
+    <header><div><h2>{{ title }}</h2><p v-if="subtitle">{{ subtitle }}</p></div></header>
     <p v-if="!rows.length" class="management-empty"><ManagementIcon name="bars" /> {{ empty }}</p>
     <ul v-else-if="type === 'ranking'" class="rank">
       <li v-for="(item, index) in rows" :key="index">
@@ -27,7 +27,7 @@ const props = defineProps({
   money: Boolean,
   compare: Boolean,
   color: { type: String, default: '#6950db' },
-  height: { type: Number, default: 260 },
+  height: { type: Number, default: 236 },
   empty: { type: String, default: 'Sem registros neste recorte.' },
 });
 const palette = ['#6950db', '#0da9bc', '#2c65dd', '#10a87d', '#eea52f', '#e36b4a', '#7783a0'];
@@ -46,7 +46,7 @@ const options = computed(() => ({
   chart: { toolbar: { show: false }, zoom: { enabled: false }, animations: { enabled: false }, fontFamily: 'inherit' },
   colors: props.type === 'donut' ? palette : [props.color, '#e38825'],
   labels: props.rows.map(({ nome }) => nome),
-  xaxis: { labels: { rotate: -35, hideOverlappingLabels: true, style: { colors: '#627084' } }, axisBorder: { show: false } },
+  xaxis: { labels: { rotate: 0, hideOverlappingLabels: true, style: { colors: '#627084' } }, axisBorder: { show: false } },
   yaxis: { labels: { formatter: (value) => new Intl.NumberFormat('pt-BR', { notation: 'compact', maximumFractionDigits: 1 }).format(value) } },
   grid: { borderColor: '#edf0f5' },
   legend: { position: 'bottom', fontSize: '12px', formatter: (name, { seriesIndex }) => {
@@ -56,7 +56,7 @@ const options = computed(() => ({
   } },
   plotOptions: {
     bar: { borderRadius: 4, columnWidth: '48%' },
-    pie: { donut: { size: '67%', labels: { show: true, value: { formatter: format },
+    pie: { donut: { size: '67%', labels: { show: true, value: { fontSize: '14px', fontWeight: 650, formatter: format },
       total: { show: true, label: 'Total', formatter: () => format(props.rows.reduce((sum, { valor }) => sum + Number(valor), 0)) } } } },
   },
   stroke: { width: props.type === 'donut' ? 2 : [0, 2], dashArray: props.compare ? [0, 5] : 0 },
@@ -66,10 +66,8 @@ const options = computed(() => ({
 </script>
 
 <style scoped>
-.management-panel { min-width: 0; border: 1px solid #e4e8f0; border-radius: 16px; padding: 18px; background: #fff; box-shadow: 0 2px 4px #17294506; }
-header { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
-.chart-icon { display: grid; place-items: center; width: 34px; height: 34px; flex: none; color: #5e41cc; background: #f0ebff; border-radius: 10px; }
-.chart-icon svg { width: 18px; height: 18px; }
+.management-panel { min-width: 0; border: 1px solid #e4e8f0; border-radius: 10px; padding: 14px 15px; background: #fff; }
+header { margin-bottom: 10px; }
 h2 { margin: 0; font-size: 15px; font-weight: 700; }
 header p { margin: 3px 0 0; font-size: 12px; font-weight: 500; color: #627084; }
 .management-empty { display: grid; justify-items: center; gap: 8px; margin: 0; padding: 24px 8px; color: #627084; font-size: 13px; text-align: center; background: #f6f7fb; border: 1px dashed #e0e4ef; border-radius: 10px; }

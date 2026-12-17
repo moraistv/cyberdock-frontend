@@ -5,10 +5,7 @@
       <TopbarComponent />
       <main class="dashboard">
         <header class="heading">
-          <div class="hero-title">
-            <span class="hero-icon"><ManagementIcon :name="activeTab.icon" /></span>
-            <div><h1>Dashboard de Gestão</h1><p>{{ activeTab.description }}</p></div>
-          </div>
+          <h1>Dashboard de Gestão</h1>
           <div class="actions">
             <RouterLink class="button" to="/admin/dashboard">Painel operacional <ManagementIcon name="arrow" /></RouterLink>
             <button class="button" type="button" @click="reload" :disabled="loading"><ManagementIcon name="refresh" /> Atualizar</button>
@@ -20,17 +17,19 @@
           <button v-for="tab in tabs" :key="tab.id" type="button" :aria-pressed="aba === tab.id" @click="aba = tab.id"><ManagementIcon :name="tab.icon" /> {{ tab.title }}</button>
         </nav>
         <section class="filter-panel" aria-label="Recorte dos indicadores">
-        <form class="filters" aria-label="Filtros da gestão" @submit.prevent>
-          <label>Competência<input type="month" min="2000-01" max="2099-12" v-model="mes"></label>
-          <label>Cliente<select v-model="cliente"><option value="">Todos os clientes</option><option v-for="item in data?.clientes || []" :key="item.uid" :value="item.uid">{{ item.nome }}</option></select></label>
-          <template v-if="aba !== 'financeiro'">
-            <label>Canal de venda<select v-model="canal" @change="modalidade = ''"><option value="">Todos os canais</option><option value="ML">Mercado Livre</option><option>Shopee</option><option>TikTok</option></select></label>
-            <label>Modalidade de envio<select v-model="modalidade"><option value="">Todas as modalidades</option><option v-for="item in data?.vendas.opcoes || []" :key="item">{{ item }}</option></select></label>
-          </template>
-          <button v-if="cliente || canal || modalidade" class="button" type="button" @click="clearFilters"><ManagementIcon name="close" /> Limpar filtros</button>
-        </form>
-        <p class="filter-note">{{ aba === 'financeiro' ? 'Valores por competência. Recebimentos usam a data da baixa.' : 'Canal e modalidade filtram pedidos, despachos e GMV. Faturas, Full e armazenagem usam competência e cliente conforme a fonte.' }}</p>
-        <p v-if="mes === today.slice(0, 7)" class="period-note">Competência em andamento · dados até {{ dateLabel(today) }}</p>
+          <form class="filters" aria-label="Filtros da gestão" @submit.prevent>
+            <label>Competência<input type="month" min="2000-01" max="2099-12" v-model="mes"></label>
+            <label>Cliente<select v-model="cliente"><option value="">Todos os clientes</option><option v-for="item in data?.clientes || []" :key="item.uid" :value="item.uid">{{ item.nome }}</option></select></label>
+            <template v-if="aba !== 'financeiro'">
+              <label>Canal de venda<select v-model="canal" @change="modalidade = ''"><option value="">Todos os canais</option><option value="ML">Mercado Livre</option><option>Shopee</option><option>TikTok</option></select></label>
+              <label>Modalidade de envio<select v-model="modalidade"><option value="">Todas as modalidades</option><option v-for="item in data?.vendas.opcoes || []" :key="item">{{ item }}</option></select></label>
+            </template>
+            <button v-if="cliente || canal || modalidade" class="button" type="button" @click="clearFilters"><ManagementIcon name="close" /> Limpar filtros</button>
+          </form>
+          <div class="filter-context">
+            <p v-if="mes === today.slice(0, 7)" class="period-note">Mês em andamento · até {{ dateLabel(today) }}</p>
+            <details><summary>Como os filtros se aplicam</summary><p>{{ aba === 'financeiro' ? 'Receitas e despesas usam a competência. Recebimentos seguem a data da baixa.' : 'Canal e modalidade filtram pedidos, despachos e GMV. Faturas e Full seguem competência e cliente. Armazenamento apresenta a ocupação atual.' }}</p></details>
+          </div>
         </section>
 
         <p v-if="notice" class="notice" role="status">{{ notice }}</p>
@@ -38,7 +37,6 @@
         <p v-if="loading" class="loading" role="status">Carregando indicadores…</p>
 
         <template v-if="data && !loading && !error">
-          <div class="section-heading"><h2>{{ activeTab.title }}</h2><span><ManagementIcon name="calendar" /> {{ labelMonth(data.mes) }}</span></div>
           <div class="cards">
             <article v-for="card in cards" :key="card.label" class="metric" :data-tone="card.tone">
               <span class="metric-head"><i class="metric-icon"><ManagementIcon :name="metricIcon(card.label)" /></i>{{ card.label }}</span><strong>{{ card.value }}</strong><p>{{ card.detail }}</p>
@@ -47,8 +45,8 @@
 
           <template v-if="aba === 'visao'">
             <div class="split wide">
-              <ManagementChart title="Evolução do faturamento" subtitle="Últimas seis competências" :rows="historico" color="#0da9bc" money compare :height="290" />
-              <ManagementChart title="Composição do faturamento" type="donut" :rows="mix" money :height="290" />
+              <ManagementChart title="Evolução do faturamento" subtitle="Últimas seis competências" :rows="historico" color="#0da9bc" money compare :height="252" />
+              <ManagementChart title="Composição do faturamento" type="donut" :rows="mix" money :height="252" />
             </div>
             <div class="cards spaced">
               <article v-for="card in quick" :key="card.label" class="metric" :data-tone="card.tone">
@@ -162,10 +160,10 @@ import { useAuth } from '../composables/useAuth';
 import { useMasterStorageSummary } from '../composables/useMasterStorageSummary';
 
 const tabs = [
-  { id: 'visao', title: 'Visão geral', icon: 'overview', description: 'Faturamento, resultado e volume da operação em um só lugar.' },
-  { id: 'financeiro', title: 'Financeiro', icon: 'wallet', description: 'Acompanhe o resultado por competência, as despesas e as cobranças.' },
-  { id: 'operacao', title: 'Operação', icon: 'truck', description: 'Expedição, montagens de Full, modalidades e canais de venda.' },
-  { id: 'clientes', title: 'Clientes', icon: 'users', description: 'Receita, concentração e ocupação de armazenamento por cliente.' },
+  { id: 'visao', title: 'Visão geral', icon: 'overview' },
+  { id: 'financeiro', title: 'Financeiro', icon: 'wallet' },
+  { id: 'operacao', title: 'Operação', icon: 'truck' },
+  { id: 'clientes', title: 'Clientes', icon: 'users' },
 ];
 const formTitles = { expense: 'Nova despesa', settings: 'Metas e dados do mês', payment: 'Registrar pagamento', cancel: 'Cancelar despesa' };
 const categories = ['Folha salarial', 'Licenças de software', 'Contabilidade', 'Embalagem', 'Alimentação', 'Infraestrutura', 'Benefícios', 'Veículos', 'Impostos', 'Outras despesas'];
@@ -227,7 +225,6 @@ const metricIcons = {
   "Saldo informado": "wallet"
 };
 const metricIcon = (label) => metricIcons[label] || "pulse";
-const activeTab = computed(() => tabs.find(({ id }) => id === aba.value));
 const selected = computed(() => data.value?.financeiro.at(-1) || {});
 const sales = computed(() => data.value?.vendas.totais || {});
 const full = computed(() => data.value?.full || []);
@@ -395,29 +392,27 @@ onBeforeUnmount(() => { controller?.abort(); cancelSummary(); });
 <style scoped>
 .shell { display: flex; min-height: 100vh; background: #f3f4f6; color: #0f172a; font-family: var(--font-sans); }
 .main { flex: 1; min-width: 0; }
-.dashboard { max-width: 1660px; margin: auto; padding: 26px 30px 40px; }
+.dashboard { max-width: 1660px; margin: auto; padding: 20px 26px 34px; }
 .heading, .section-title, .actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
-.heading { margin-bottom: 18px; }
-h1 { margin: 0; font-size: clamp(1.5rem, 2.15vw, 2rem); letter-spacing: -.025em; }
-.heading p:not(.breadcrumb) { margin: 4px 0 0; color: #596679; font-size: 14px; }
-.button { display: inline-flex; align-items: center; justify-content: center; min-height: 38px; padding: 7px 12px; border: 1px solid #dbe0ea; border-radius: 9px; background: white; color: #35435a; font-weight: 650; font-size: 13px; text-decoration: none; cursor: pointer; }
+.heading { margin-bottom: 12px; }
+h1 { margin: 0; font-size: clamp(1.375rem, 1.9vw, 1.75rem); letter-spacing: -.025em; }
+.button { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding: 6px 10px; border: 1px solid #dbe0ea; border-radius: 9px; background: white; color: #35435a; font-weight: 650; font-size: 13px; text-decoration: none; cursor: pointer; }
 .button:hover { border-color: #6950db; color: #5639bf; }
 .button:disabled { opacity: .55; cursor: default; }
 .primary { background: #694bdb; border-color: #694bdb; color: white; }
 .primary:hover { background: #593bc8; color: white; }
 .compact { min-height: 32px; padding: 4px 8px; }
-.tabs { display: flex; overflow-x: auto; gap: 5px; margin-bottom: 12px; padding: 5px; border: 1px solid #e4e8f0; border-radius: 12px; background: white; }
-.tabs button { padding: 9px 14px; border: 0; border-radius: 8px; background: transparent; color: #48576c; white-space: nowrap; font-weight: 650; cursor: pointer; }
-.tabs button[aria-pressed=true] { background: #eee9ff; color: #583bc2; }
+.tabs { display: flex; gap: 16px; margin-bottom: 12px; border-bottom: 1px solid #dce2ec; }
+.tabs button { display: inline-flex; align-items: center; gap: 7px; padding: 10px 4px; margin-bottom: -1px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: #48576c; white-space: nowrap; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.tabs button[aria-pressed=true] { border-color: #694bdb; color: #583bc2; }
 .filters { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
 .filters label { flex: 1 1 150px; max-width: 330px; min-width: 0; }
 label { min-width: 0; display: grid; gap: 5px; color: #526176; font-size: 12px; font-weight: 650; }
 .dashboard :is(input, select) { box-sizing: border-box; height: 40px; min-height: 40px; max-width: 100%; width: 100%; min-width: 0; border: 1px solid #dde3ed; background: #fff; color: #17263d; border-radius: 8px; font: inherit; font-size: 14px; padding: 7px 9px; }
 :where(button,a,input,select):focus-visible { outline: 2px solid #6950db; outline-offset: 2px; }
-.filter-note, .period-note { color: #58657b; font-size: 12px; margin: 7px 0 12px; }
-.period-note { display: inline-flex; margin: 0 0 12px; border-radius: 30px; background: #eee9ff; padding: 4px 10px; color: #583bc2; font-weight: 650; }
+.filter-note { color: #58657b; font-size: 12px; margin: 7px 0 12px; }
 .cards { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 12px; }
-.metric, .panel { min-width: 0; background: white; border: 1px solid #e4e8f0; border-radius: 16px; box-shadow: 0 2px 4px #17294506; padding: 16px 18px; }
+.metric, .panel { min-width: 0; background: white; border: 1px solid #e4e8f0; border-radius: 10px; padding: 14px 15px; }
 .metric > strong { display: block; margin: 5px 0 4px; font-size: clamp(1.3rem, 2vw, 2rem); letter-spacing: -.025em; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .metric p { margin: 0; font-size: 12px; color: #5e6a7d; }
 .split { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; margin: 12px 0; }
@@ -447,41 +442,24 @@ thead th { font-size: 11px; text-transform: uppercase; color: #5e6a7d; }
 @media(max-width: 1080px) { .dashboard { padding: 18px; } .cards { grid-template-columns: repeat(2,minmax(0,1fr)); } .three { grid-template-columns: repeat(2,minmax(0,1fr)); } }
 @media(max-width: 710px) { .dashboard { padding: 14px 12px 26px; } .actions { justify-content: flex-start; } .split { grid-template-columns: minmax(0,1fr); } .metric { padding: 13px; } }
 
-.heading {
-  position: relative; isolation: isolate; overflow: hidden;
-  min-height: 122px; padding: 24px 26px; border-radius: 20px;
-  background: linear-gradient(112deg,#1b2244 0%,#302461 65%,#4c3494 100%);
-  color: #fff; box-shadow: 0 12px 28px #32216b24;
-}
-.heading::after {
-  content: ''; position: absolute; z-index: -1; inset: 0; pointer-events: none;
-  background: radial-gradient(ellipse at 100% 0%,#8b6bff45,transparent 52%);
-}
-.hero-title { display: flex; align-items: center; gap: 15px; min-width: 0; }
-.hero-icon { display: grid; place-items: center; width: 52px; height: 52px; flex: none; background: #ffffff17; border: 1px solid #ffffff38; border-radius: 15px; color: #ede6ff; }
-.hero-icon svg { width: 25px; height: 25px; }
-.heading p:not(.breadcrumb) { color: #ebe6ff; }
-.heading .button:not(.primary) { color: #fff; background: #ffffff14; border-color: #ffffff46; }
-.heading .button:not(.primary):hover { background: #ffffff27; }
-.heading .primary { background: #f6f2ff; color: #432797; border-color: #f6f2ff; }
-.heading .primary:hover { background: #e6daff; }
-.button { gap: 7px; height: auto; }
-.button svg, .tabs svg, .section-heading svg { width: 16px; height: 16px; flex: none; }
-.tabs button { display: inline-flex; gap: 8px; align-items: center; }
-.tabs button:hover { background: #f5f2fc; color: #583bc2; }
-.filter-panel { padding: 12px 14px; margin: 0 0 16px; background: #fff; border: 1px solid #e2e6ef; border-radius: 14px; }
-.filter-panel .filter-note { margin: 8px 0 0; }
-.period-note { margin: 8px 0 0; }
-.section-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 12px 0 10px; }
-.section-heading > span { display: inline-flex; align-items: center; gap: 6px; color: #526176; font-size: 12px; font-weight: 650; }
-.metric { --tone: #5e41cc; --tone-surface: #f0ebff; border: 1px solid #e3e7f0; box-shadow: 0 3px 12px #19285a05; }
-.metric[data-tone=cyan] { --tone: #087c94; --tone-surface: #e7f8fb; }
-.metric[data-tone=green] { --tone: #0e795c; --tone-surface: #e6f8ef; }
-.metric[data-tone=orange] { --tone: #a95b16; --tone-surface: #fff2df; }
-.metric-head { display: flex; gap: 9px; align-items: center; min-height: 36px; text-transform: uppercase; letter-spacing: .045em; color: #4d5c71; font-size: 11px; font-weight: 700; }
-.metric-icon { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; flex: none; color: var(--tone,#5e41cc); background: var(--tone-surface,#f0ebff); }
-.metric-icon svg { width: 19px; height: 19px; }
-.metric > strong { margin-block: 10px 4px; line-height: 1.05; }
+.button { gap: 6px; box-sizing: border-box; }
+.button svg, .tabs svg { width: 15px; height: 15px; flex: none; }
+.tabs button:hover { color: #583bc2; }
+.filter-panel { padding: 10px 12px; margin-bottom: 12px; background: #fff; border: 1px solid #e2e6ef; border-radius: 10px; }
+.filter-context { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 14px; margin-top: 8px; color: #58657b; font-size: 11px; }
+.filter-context p { margin: 0; }
+.filter-context details { margin-left: auto; max-width: 100%; }
+.filter-context details[open] { flex: 1 0 100%; }
+.filter-context details p { margin-top: 4px; }
+.filter-context summary { cursor: pointer; }
+.metric { --tone: #5e41cc; }
+.metric[data-tone=cyan] { --tone: #087c94; }
+.metric[data-tone=green] { --tone: #0e795c; }
+.metric[data-tone=orange] { --tone: #a95b16; }
+.metric-head { display: flex; gap: 7px; align-items: flex-start; flex-direction: row-reverse; justify-content: space-between; color: #4d5c71; font-size: 12px; line-height: 1.3; font-weight: 650; }
+.metric-icon { display: grid; place-items: center; flex: none; color: var(--tone,#5e41cc); }
+.metric-icon svg { width: 16px; height: 16px; }
+.metric > strong { margin-block: 7px 4px; line-height: 1.05; }
 thead th { background: #f4f6fa; }
 tbody tr:hover { background: #faf9ff; }
 .payment-status { display: inline-flex; padding: 4px 8px; border-radius: 30px; font-size: 11px; font-weight: 700; background: #f0edf9; color: #5b448a; white-space: nowrap; }
@@ -491,23 +469,14 @@ tbody tr:hover { background: #faf9ff; }
 .dialog-title { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
 .dialog .dialog-title p { margin: 4px 0 0; }
 .dialog-title .button { margin-left: auto; }
-@media(max-width: 710px) {
-  .heading { padding: 18px 14px; border-radius: 15px; }
-  .hero-icon { width: 40px; height: 40px; }
-  .hero-title { gap: 10px; }
-  .heading p:not(.breadcrumb) { font-size: 12px; }
-  .heading .actions { gap: 6px; }
-  .heading .button { min-height: 34px; font-size: 11px; padding: 6px 8px; }
-  .metric-head { font-size: 10px; line-height: 1.25; gap: 6px; }
-  .metric-icon { width: 28px; height: 28px; border-radius: 8px; }
-  .metric-icon svg { width: 16px; height: 16px; }
-}
 @media (max-width: 370px) {
   .cards { grid-template-columns: minmax(0,1fr); }
 }
 @media (max-width: 710px) {
   .tabs { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 3px; }
   .tabs button { display: grid; justify-items: center; gap: 4px; padding: 8px 2px; font-size: 11px; }
+  .heading .actions { gap: 5px; }
+  .heading .button { font-size: 11px; min-height: 34px; padding: 5px 7px; }
   .dashboard .filters :is(input, select) { font-size: 12px; }
   .dashboard .filters input[type=month] { padding-inline: 6px; }
 }
