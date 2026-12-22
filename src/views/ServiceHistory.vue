@@ -111,6 +111,10 @@
               </div>
             </div>
 
+            <div class="filter-item">
+              <label>Competência dos pontuais<input type="month" v-model="filters.period" @change="applyFilters" /></label>
+            </div>
+
             <!-- Faixa de Preço -->
             <div class="filter-item">
               <label>Faixa de Preço</label>
@@ -172,12 +176,17 @@
                 <span :class="['service-type', item.type]">{{ item.typeLabel }}</span>
               </td>
               <td data-label="Cliente">{{ item.clientName }}</td>
-              <td data-label="Serviço/Descrição">{{ item.serviceDescription }}</td>
+              <td data-label="Serviço/Descrição">
+                {{ item.serviceDescription }}
+                <PontualRecebimentos v-if="item.type === 'manual'" :item="item.originalData"
+                  :cliente="item.clientName" :permitido="item.originalData.can_receive"
+                  @registrado="fetchManualHistory(filters)" />
+              </td>
               <td data-label="Qtd./Volume">{{ item.quantity }}</td>
               <td data-label="Preço/Total">{{ item.price }}</td>
               <td data-label="Data">{{ item.date }}</td>
               <td data-label="Ações" class="actions-cell">
-                <template v-if="item.type === 'manual'">
+                <template v-if="item.type === 'manual' && item.originalData.can_receive && !Number(item.originalData.received_amount)">
                   <button @click="openEditModal(item.originalData)" class="btn-action edit" title="Editar">
                     <svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
                       stroke-linejoin="round" width="18" height="18" viewBox="0 0 24 24">
@@ -258,6 +267,7 @@ import { useUsers } from '@/composables/useUsers';
 import { useServices } from '@/composables/useServices';
 import { useNotification } from '@/composables/useNotification';
 import UniversalModal from '@/components/UniversalModal.vue';
+import PontualRecebimentos from '@/components/PontualRecebimentos.vue';
 
 const notify = useNotification();
 
@@ -282,6 +292,7 @@ const filters = reactive({
   dateFrom: null,
   dateTo: null,
   priceRange: null,
+  period: '',
 });
 
 const isFiltersOpen = ref(false);
@@ -320,7 +331,7 @@ const unifiedHistory = computed(() => {
 
   // Add manual services
   manualHistory.value.forEach(item => {
-    const total = (item.quantity || 0) * (item.unit_price || 0);
+    const total = Number(item.total_price) || 0;
     unified.push({
       uniqueKey: `manual-${item.id}`,
       type: 'manual',
@@ -338,6 +349,7 @@ const unifiedHistory = computed(() => {
 
   // Apply client-side filters
   unified = unified.filter(item => {
+    if (filters.period && item.type === 'contract') return false;
     // Service type filter
     if (filters.serviceType && filters.serviceType !== item.type) {
       return false;
@@ -392,6 +404,7 @@ const applyFilters = () => {
 };
 
 const clearFilters = () => {
+  filters.period = '';
   filters.clientId = null;
   filters.serviceId = null;
   filters.serviceType = null;

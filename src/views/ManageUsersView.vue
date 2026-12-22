@@ -359,7 +359,7 @@
         <!-- Outras Visões (Renderização Condicional) -->
         <UserSalesTable v-if="currentView === 'sales' && selectedUser" :user-id="selectedUser.uid" />
         <UserStorageView v-if="currentView === 'storage' && selectedUser" :user-id="selectedUser.uid" />
-        <MasterResumoCobranca v-if="currentView === 'billing' && selectedUser" :user-id="selectedUser.uid" />
+        <MasterResumoCobranca v-if="currentView === 'billing' && selectedUser" :user-id="selectedUser.uid" :client-name="selectedUser.name || selectedUser.email || 'Cliente'" />
         <UserAccountsPanel v-if="currentView === 'accounts' && selectedUser" :user-id="selectedUser.uid" />
         <ServiceHistory v-if="currentView === 'history'" />
 

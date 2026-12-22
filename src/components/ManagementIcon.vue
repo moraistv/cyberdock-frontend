@@ -31,6 +31,17 @@ const paths = {
   plus: 'M12 5v14M5 12h14',
   settings: 'M4 6h16M4 12h16M4 18h16M8 4v4m8 2v4M9 16v4',
   arrow: 'M4 12h16m-6-6 6 6-6 6',
+  back: 'M20 12H4m6-6-6 6 6 6',
   close: 'm6 6 12 12M18 6 6 18',
+  search: 'M21 21l-4.3-4.3M19 11a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z',
+  edit: 'm13.5 6.5 4 4M4 20l4.5-.9 11-11a2.8 2.8 0 0 0-4-4l-11 11L4 20Z',
+  check: 'm5 12 4 4L19 6',
+  checkCircle: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0Zm-15 0 3 3 7-7',
+  block: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM5 5l14 14',
+  history: 'M3 4v6h6M3.5 10A9 9 0 1 1 5 17m7-10v5l3 2',
+  folder: 'M3 6h6l2 2h10v11H3z',
+  tree: 'M4 4v12h8M4 9h8m0-3h7v6h-7zM12 14h7v6h-7z',
+  card: 'M3 5h18v14H3zM3 10h18M6 15h4',
+  bank: 'm3 8 9-5 9 5H3Zm2 3v6m5-6v6m4-6v6m5-6v6M3 21h18',
 };
 </script>

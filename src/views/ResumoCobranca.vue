@@ -182,6 +182,9 @@
                                     <p class="punctual-card__value">{{ formatCurrency(item.total_price) }}</p>
                                     <p class="punctual-card__detail">{{ item.quantity }} {{ unitLabel(item.unit, item.quantity) || 'un.' }} × {{ formatCurrency(item.unit_price) }}</p>
                                     <p v-if="item.service_date" class="punctual-card__date">Realizado em {{ formatDate(item.service_date) }}</p>
+                                    <p v-if="Number(item.received_amount)" class="punctual-card__detail">
+                                        Recebido {{ formatCurrency(item.received_amount) }} · Saldo {{ formatCurrency(item.balance_due) }}
+                                    </p>
                                 </article>
                             </div>
                         </section>
@@ -340,10 +343,10 @@ const currentInvoice = computed(() => invoices.value.find(inv => inv.period === 
 const formattedAnimatedTotalAmount = computed(() => formatCurrency(animatedTotalAmount.value));
 const invoiceComposition = computed(() => {
     const items = currentInvoice.value?.items || [];
-    const compositionTotal = items.reduce((total, item) => total + (Number(item.total_price) || 0), 0);
+    const compositionTotal = items.reduce((total, item) => total + Number(item.balance_due ?? item.total_price ?? 0), 0);
 
     return items.map(item => {
-        const itemTotal = Number(item.total_price) || 0;
+        const itemTotal = Number(item.balance_due ?? item.total_price ?? 0);
         const percentage = compositionTotal > 0 ? (itemTotal / compositionTotal) * 100 : 0;
 
         return {
@@ -389,7 +392,7 @@ function groupedItems(invoice) {
             key,
             label,
             items: groupItems,
-            subtotal: groupItems.reduce((sum, i) => sum + parseFloat(i.total_price || 0), 0),
+            subtotal: groupItems.reduce((sum, i) => sum + Number(i.balance_due ?? i.total_price ?? 0), 0),
         };
     }).filter((g) => g.items.length);
 
@@ -409,7 +412,7 @@ function groupedItems(invoice) {
 
 // Serviços pontuais da competência selecionada, exibidos em cards próprios.
 const manualItems = computed(() => (currentInvoice.value?.items || []).filter((i) => i.type === 'manual'));
-const manualTotal = computed(() => manualItems.value.reduce((sum, i) => sum + parseFloat(i.total_price || 0), 0));
+const manualTotal = computed(() => manualItems.value.reduce((sum, i) => sum + Number(i.balance_due ?? i.total_price ?? 0), 0));
 
 /**
  * Cobrança do Asaas que o cliente ainda pode pagar: fatura em aberto e com link do

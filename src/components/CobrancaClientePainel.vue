@@ -250,7 +250,7 @@
                 <span class="item__unit">{{ formatarMoeda(item.unit_price) }}</span>
                 <span class="item__total">{{ formatarMoeda(item.total_price) }}</span>
                 <button
-                  v-if="item.type === 'manual' && !fatura.isClosed && !fatura.asaasPaymentId"
+                  v-if="item.type === 'manual' && valorEmAndamento && !Number(item.received_amount)"
                   type="button"
                   class="item__remover"
                   :disabled="Boolean(ocupado)"
@@ -260,6 +260,9 @@
                   <IconeSvg nome="lixo" :tamanho="14" />
                   Remover
                 </button>
+                <PontualRecebimentos v-if="item.type === 'manual'" class="item__recebimentos"
+                  :item="item" :cliente="cliente.nome || cliente.email || 'Cliente'"
+                  :permitido="valorEmAndamento" :disabled="Boolean(ocupado)" @registrado="recebimentoRegistrado" />
               </li>
             </ul>
           </article>
@@ -447,6 +450,7 @@ import { ref, computed, watch, onMounted } from 'vue';
 import { useBilling } from '@/composables/useBilling';
 import { useConfirm } from '@/composables/useConfirm';
 import IconeSvg from '@/components/IconeSvg.vue';
+import PontualRecebimentos from '@/components/PontualRecebimentos.vue';
 import { asaasStatusLabel } from '@/utils/asaasStatus';
 import {
   apenasDigitos, mascaraDocumento, mascaraCep, mascaraTelefone, mascaraUf,
@@ -537,6 +541,11 @@ async function carregar({ avisarPagina = true } = {}) {
   }
 }
 
+async function recebimentoRegistrado() {
+  await carregar();
+  avisar('ok', 'Pagamento do serviço registrado.');
+}
+
 function irPara(novoPeriodo) {
   if (!novoPeriodo || novoPeriodo === periodo.value) return;
   periodo.value = novoPeriodo;
@@ -606,7 +615,7 @@ const valorEmAndamento = computed(() => Boolean(fatura.value && !fatura.value.is
   && !fatura.value.asaasPaymentId && !paga.value));
 
 const somaDosItens = computed(() => (fatura.value?.items || [])
-  .reduce((soma, item) => soma + paraCentavos(item.total_price), 0) / 100);
+  .reduce((soma, item) => soma + paraCentavos(item.balance_due ?? item.total_price), 0) / 100);
 
 /* A mesma conferência que a emissão faz: competência fechada cujos itens não
  * somam o total é recusada pelo backend. Avisar antes poupa a tentativa. */
@@ -628,7 +637,7 @@ const grupos = computed(() => {
   if (outros.length) lista.push({ key: 'outros', label: 'Outros lançamentos', itens: outros });
   return lista
     .filter((g) => g.itens.length)
-    .map((g) => ({ ...g, subtotal: g.itens.reduce((soma, item) => soma + paraCentavos(item.total_price), 0) / 100 }));
+    .map((g) => ({ ...g, subtotal: g.itens.reduce((soma, item) => soma + paraCentavos(item.balance_due ?? item.total_price), 0) / 100 }));
 });
 
 const UNIDADES = { m3: 'm³', pacote: 'pacote', viagem: 'viagem', venda: 'venda', unidade: 'unidade' };
@@ -1118,6 +1127,7 @@ async function salvarCadastro() {
 .item__qtd { color: #475569; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .item__unit { color: #94a3b8; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .item__total { color: #0f172a; font-weight: 750; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.item__recebimentos { grid-column: 1 / -1; }
 .item__remover {
   display: inline-flex; align-items: center; gap: 0.3rem; min-height: 28px; padding: 0 0.5rem;
   border: 1px solid #e2e8f0; border-radius: 7px; background: #fff; color: #b91c1c;

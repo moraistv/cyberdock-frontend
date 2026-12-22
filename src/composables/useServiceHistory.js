@@ -33,6 +33,7 @@ export function useServiceHistory() {
       const params = new URLSearchParams();
       if (filters.clientId) params.append('clientId', filters.clientId);
 
+      if (filters.period) params.append('period', filters.period);
       const q = params.toString();
       manualHistory.value = await api.get(`/history/manual${q ? `?${q}` : ''}`);
     } catch (e) {
@@ -45,10 +46,12 @@ export function useServiceHistory() {
 
   const updateManualService = async (serviceId, serviceData) => {
     try {
-      await api.put(`/history/manual/${serviceId}`, serviceData);
+      const updated = await api.put(`/history/manual/${serviceId}`, serviceData);
       const index = manualHistory.value.findIndex(s => s.id === serviceId);
       if (index !== -1) {
-        manualHistory.value[index] = { ...manualHistory.value[index], ...serviceData };
+        manualHistory.value[index] = {
+          ...manualHistory.value[index], ...serviceData, total_price: updated.total_price, balance_due: updated.total_price,
+        };
       }
       return { success: true };
     } catch (e) {

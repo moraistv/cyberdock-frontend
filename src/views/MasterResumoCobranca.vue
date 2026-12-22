@@ -327,7 +327,7 @@
                        competência fechada o botão sai de cena porque a rota
                        responde 409 period_closed. -->
                   <button
-                    v-if="item.type === 'manual' && !isPeriodClosed"
+                    v-if="item.type === 'manual' && podeAlterarPontual && !Number(item.received_amount)"
                     class="breakdown-card__remove"
                     :disabled="removingItemId === item.id"
                     :title="`Remover ${item.description}`"
@@ -336,6 +336,8 @@
                     <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
                     Remover
                   </button>
+                  <PontualRecebimentos v-if="item.type === 'manual'" style="grid-column: 1 / -1"
+                    :item="item" :cliente="clientName" :permitido="podeAlterarPontual" @registrado="recarregarFatura" />
                 </li>
               </ul>
             </article>
@@ -848,6 +850,7 @@
 
 <script setup>
 import { ref, computed, watch, nextTick, onMounted, defineProps } from 'vue';
+import PontualRecebimentos from '@/components/PontualRecebimentos.vue';
 import { useBilling } from '@/composables/useBilling';
 import { useConfirm } from '@/composables/useConfirm';
 import UniversalModal from '@/components/UniversalModal.vue';
@@ -930,7 +933,7 @@ function groupedItems(invoice) {
       key,
       label,
       items: groupItems,
-      subtotal: groupItems.reduce((sum, i) => sum + parseFloat(i.total_price || 0), 0),
+      subtotal: groupItems.reduce((sum, i) => sum + Number(i.balance_due ?? i.total_price ?? 0), 0),
     };
   }).filter((g) => g.items.length);
 
@@ -1045,6 +1048,8 @@ const isCurrentInvoicePaid = computed(() => currentInvoice.value?.status === 'pa
 // --- Fechamento da competência (master) ---
 const isUpdatingClosure = ref(false);
 const isPeriodClosed = computed(() => currentInvoice.value?.isClosed === true);
+const podeAlterarPontual = computed(() => Boolean(currentInvoice.value && !isPeriodClosed.value &&
+  currentInvoice.value.status !== 'paid' && !currentInvoice.value.asaasPaymentId));
 
 /**
  * Fecha ou reabre a competência.

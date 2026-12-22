@@ -16,7 +16,15 @@
         <nav class="tabs" aria-label="Áreas da gestão">
           <button v-for="tab in tabs" :key="tab.id" type="button" :aria-pressed="aba === tab.id" @click="aba = tab.id"><ManagementIcon :name="tab.icon" /> {{ tab.title }}</button>
         </nav>
-        <section class="filter-panel" aria-label="Recorte dos indicadores">
+        <nav v-if="aba === 'financeiro' && !cliente" class="finance-nav" aria-label="Áreas do financeiro">
+          <button class="button" type="button" :aria-pressed="financeArea === 'despesas'" @click="financeArea = 'despesas'">
+            <ManagementIcon name="expense" /> Despesas e resultado
+          </button>
+          <button class="button" type="button" :aria-pressed="financeArea === 'cadastros'" @click="financeArea = 'cadastros'">
+            <ManagementIcon name="settings" /> Cadastros
+          </button>
+        </nav>
+        <section v-if="!catalogView" class="filter-panel" aria-label="Recorte dos indicadores">
           <form class="filters" aria-label="Filtros da gestão" @submit.prevent>
             <label>Competência<input type="month" min="2000-01" max="2099-12" v-model="mes"></label>
             <label>Cliente<select v-model="cliente"><option value="">Todos os clientes</option><option v-for="item in data?.clientes || []" :key="item.uid" :value="item.uid">{{ item.nome }}</option></select></label>
@@ -33,10 +41,16 @@
         </section>
 
         <p v-if="notice" class="notice" role="status">{{ notice }}</p>
-        <p v-if="error" class="error" role="alert">{{ error }}</p>
-        <p v-if="loading" class="loading" role="status">Carregando indicadores…</p>
+        <template v-if="catalogView">
+          <p v-if="catalogError" class="error" role="alert">
+            {{ catalogError }} <button class="button" type="button" @click="loadCatalog"><ManagementIcon name="refresh" /> Tentar novamente</button>
+          </p>
+          <FinanceCadastros v-else :items="catalog" @alterado="updateCatalog" />
+        </template>
+        <p v-else-if="error" class="error" role="alert">{{ error }}</p>
+        <p v-else-if="loading" class="loading" role="status">Carregando indicadores…</p>
 
-        <template v-if="data && !loading && !error">
+        <template v-if="!catalogView && data && !loading && !error">
           <div class="cards">
             <article v-for="card in cards" :key="card.label" class="metric" :data-tone="card.tone">
               <span class="metric-head"><i class="metric-icon"><ManagementIcon :name="metricIcon(card.label)" /></i>{{ card.label }}</span><strong>{{ card.value }}</strong><p>{{ card.detail }}</p>
@@ -72,12 +86,25 @@
               <article v-for="card in cashCards" :key="card.label" class="metric" :data-tone="card.tone"><span class="metric-head"><i class="metric-icon"><ManagementIcon :name="metricIcon(card.label)" /></i>{{ card.label }}</span><strong>{{ card.value }}</strong><p>{{ card.detail }}</p></article>
             </div>
             <section v-if="!cliente" class="panel">
-              <header class="section-title"><h2>Despesas da competência</h2><button class="button" type="button" @click="openForm('settings')"><ManagementIcon name="settings" /> Metas e dados do mês</button></header>
+              <header class="section-title"><div><h2>Despesas da competência</h2><p class="expense-period">{{ labelMonth(mes) }}</p></div><button class="button" type="button" @click="openForm('settings')"><ManagementIcon name="settings" /> Metas e dados do mês</button></header>
+              <div class="expense-totals">
+                <span><ManagementIcon name="expense" /> Total <strong>{{ money(expenseTotal) }}</strong></span>
+                <span><ManagementIcon name="clock" /> Em aberto <strong>{{ money(expenseOpen) }}</strong></span>
+                <span><ManagementIcon name="wallet" /> Pagas <strong>{{ money(expenseTotal - expenseOpen) }}</strong></span>
+              </div>
               <div v-if="data.despesas.length" class="table-wrap">
-                <table><thead><tr><th>Despesa</th><th>Categoria</th><th>Vencimento</th><th>Pagamento</th><th>Valor</th><th>Ações</th></tr></thead>
+                <table><thead><tr><th>Despesa</th><th>Classificação</th><th>Vencimento</th><th>Pagamento</th><th>Valor</th><th>Ações</th></tr></thead>
                   <tbody><tr v-for="item in data.despesas" :key="item.id">
-                    <th scope="row">{{ item.descricao }}</th><td>{{ item.categoria }}</td><td>{{ dateLabel(item.vencimento) }}</td><td><span class="payment-status" :data-state="item.pagamento ? 'paid' : item.vencimento && item.vencimento < today ? 'late' : 'open'">{{ item.pagamento ? dateLabel(item.pagamento) : item.vencimento && item.vencimento < today ? 'Vencida' : 'Em aberto' }}</span></td><td>{{ money(item.valor) }}</td>
-                    <td class="row-actions"><button v-if="!item.pagamento" class="button compact" type="button" @click="openForm('payment', item)">Dar baixa</button><button class="button compact" type="button" @click="openForm('cancel', item)">Cancelar</button></td>
+                    <th scope="row">{{ item.descricao }}</th>
+                    <td>{{ item.categoria }}<small v-if="item.subcategoria" class="expense-detail">{{ item.subcategoria }}</small></td>
+                    <td>{{ dateLabel(item.vencimento) }}</td>
+                    <td><span class="payment-status" :data-state="item.pagamento ? 'paid' : item.vencimento && item.vencimento < today ? 'late' : 'open'">{{ item.pagamento ? dateLabel(item.pagamento) : item.vencimento && item.vencimento < today ? 'Vencida' : 'Em aberto' }}</span>
+                      <small v-if="item.forma || item.banco" class="expense-detail">{{ [item.forma, item.banco].filter(Boolean).join(' · ') }}</small></td>
+                    <td><strong>{{ money(item.valor) }}</strong></td>
+                    <td class="row-actions">
+                      <button v-if="!item.pagamento" class="button compact secondary-accent" type="button" @click="openForm('payment', item)"><ManagementIcon name="checkCircle" /> Dar baixa</button>
+                      <button class="button compact destructive" type="button" @click="openForm('cancel', item)"><ManagementIcon name="block" /> Cancelar</button>
+                    </td>
                   </tr></tbody>
                 </table>
               </div><p v-else class="empty">Nenhuma despesa lançada nesta competência.</p>
@@ -119,14 +146,26 @@
 
         <dialog ref="dialog" class="dialog" @close="clearForm">
           <form v-if="formType" @submit.prevent="save">
-            <header class="dialog-title"><span class="metric-icon"><ManagementIcon :name="formType === 'settings' ? 'settings' : 'expense'" /></span><div><h2>{{ formTitles[formType] }}</h2><p>{{ labelMonth(mes) }}</p></div><button class="button compact" type="button" aria-label="Fechar" @click="dialog.close()" :disabled="saving"><ManagementIcon name="close" /></button></header>
+            <header class="dialog-title">
+              <span class="dialog-icon" :class="{ 'is-destructive': formType === 'cancel' }"><ManagementIcon :name="formIcons[formType]" /></span>
+              <div><h2>{{ formTitles[formType] }}</h2><p>{{ labelMonth(formType === 'expense' ? draft.mes : mes) }}</p></div>
+              <button class="button compact" type="button" aria-label="Fechar" @click="dialog.close()" :disabled="saving"><ManagementIcon name="close" /></button>
+            </header>
             <div v-if="formType === 'expense'" class="dialog-fields">
               <label>Descrição<input v-model.trim="draft.descricao" maxlength="180" required></label>
-              <label>Categoria<input v-model.trim="draft.categoria" list="gestao-categorias" maxlength="80" required></label>
-              <datalist id="gestao-categorias"><option v-for="category in categories" :key="category" :value="category" /></datalist>
+              <label>Competência da despesa<input v-model="draft.mes" type="month" required></label>
+              <label>Categoria<select v-model="draft.categoria_id" required @change="draft.subcategoria_id = null">
+                <option :value="null" disabled>Selecione a categoria</option>
+                <option v-for="item in activeCatalog('categoria')" :key="item.id" :value="item.id">{{ item.nome }}</option>
+              </select></label>
+              <label>Subcategoria<select v-model="draft.subcategoria_id" :disabled="!subcategories.length">
+                <option :value="null">Sem subcategoria</option>
+                <option v-for="item in subcategories" :key="item.id" :value="item.id">{{ item.nome }}</option>
+              </select></label>
               <label>Valor (R$)<input v-model="draft.valor" type="number" min="0.01" max="9999999999.99" step="0.01" required></label>
               <label>Vencimento<input v-model="draft.vencimento" type="date"></label>
               <label>Pagamento<input v-model="draft.pagamento" type="date" :max="today"></label>
+              <p v-if="!activeCatalog('categoria').length" class="catalog-prompt">Adicione uma categoria para classificar a despesa. <button type="button" class="button compact" @click="openCatalog"><ManagementIcon name="settings" /> Abrir cadastros</button></p>
             </div>
             <div v-else-if="formType === 'settings'" class="dialog-fields">
               <label>Faturamento orçado (R$)<input v-model="draft.orcamento" type="number" min="0" max="9999999999.99" step="0.01"></label>
@@ -140,8 +179,23 @@
               <label v-if="formType === 'payment'">Data do pagamento<input v-model="draft.pagamento" type="date" required :max="today"></label>
               <p v-else>Confirme para retirar esta despesa dos totais da competência.</p>
             </div>
+            <div v-if="formType === 'expense' || formType === 'payment'" class="dialog-fields payment-options">
+              <label>Forma de pagamento<select v-model="draft.forma_id">
+                <option :value="null">Não informada</option>
+                <option v-for="item in activeCatalog('forma', draft.forma_id)" :key="item.id" :value="item.id">{{ item.nome }}</option>
+              </select></label>
+              <label>Banco ou conta<select v-model="draft.banco_id">
+                <option :value="null">Não informado</option>
+                <option v-for="item in activeCatalog('banco', draft.banco_id)" :key="item.id" :value="item.id">{{ item.nome }}</option>
+              </select></label>
+            </div>
             <p v-if="formError" class="error" role="alert">{{ formError }}</p>
-            <footer><button type="button" class="button" @click="dialog.close()" :disabled="saving">Voltar</button><button type="submit" class="button primary" :disabled="saving">{{ saving ? 'Salvando…' : 'Confirmar' }}</button></footer>
+            <footer>
+              <button type="button" class="button" @click="dialog.close()" :disabled="saving"><ManagementIcon name="back" /> Voltar</button>
+              <button type="submit" class="button primary" :class="{ 'confirm-destructive': formType === 'cancel' }" :disabled="saving">
+                <ManagementIcon :name="formType === 'cancel' ? 'block' : 'check'" /> {{ saving ? 'Salvando…' : formActions[formType] }}
+              </button>
+            </footer>
           </form>
         </dialog>
       </main>
@@ -155,6 +209,7 @@ import SidebarComponent from '../components/SidebarComponent.vue';
 import TopbarComponent from '../components/TopbarComponent.vue';
 import ManagementIcon from '../components/ManagementIcon.vue';
 import ManagementChart from '../components/ManagementChart.vue';
+import FinanceCadastros from '../components/FinanceCadastros.vue';
 import { useApi } from '../composables/useApi';
 import { useAuth } from '../composables/useAuth';
 import { useMasterStorageSummary } from '../composables/useMasterStorageSummary';
@@ -166,7 +221,8 @@ const tabs = [
   { id: 'clientes', title: 'Clientes', icon: 'users' },
 ];
 const formTitles = { expense: 'Nova despesa', settings: 'Metas e dados do mês', payment: 'Registrar pagamento', cancel: 'Cancelar despesa' };
-const categories = ['Folha salarial', 'Licenças de software', 'Contabilidade', 'Embalagem', 'Alimentação', 'Infraestrutura', 'Benefícios', 'Veículos', 'Impostos', 'Outras despesas'];
+const formIcons = { expense: 'expense', settings: 'settings', payment: 'wallet', cancel: 'block' };
+const formActions = { expense: 'Salvar despesa', settings: 'Salvar metas', payment: 'Confirmar baixa', cancel: 'Cancelar despesa' };
 const { token } = useAuth();
 const api = useApi();
 const { summary: storage, error: storageError, isLoading: storageLoading, fetchSummary, cancelSummary } = useMasterStorageSummary();
@@ -176,6 +232,14 @@ const cliente = ref('');
 const canal = ref('');
 const modalidade = ref('');
 const aba = ref('visao');
+const financeArea = ref('despesas');
+const catalogView = computed(() => aba.value === 'financeiro' && !cliente.value && financeArea.value === 'cadastros');
+const catalog = ref([]);
+const catalogError = ref('');
+const activeCatalog = (tipo, retained = null) => catalog.value.filter((item) => item.tipo === tipo && (item.ativo || item.id === retained));
+const subcategories = computed(() => activeCatalog('subcategoria').filter((item) => item.categoria_id === draft.value.categoria_id));
+const expenseTotal = computed(() => (data.value?.despesas || []).reduce((sum, item) => sum + Math.round(item.valor * 100), 0) / 100);
+const expenseOpen = computed(() => (data.value?.despesas || []).reduce((sum, item) => sum + (item.pagamento ? 0 : Math.round(item.valor * 100)), 0) / 100);
 const data = ref(null);
 const loading = ref(true);
 const error = ref('');
@@ -338,11 +402,35 @@ function clearFilters() {
   modalidade.value = '';
 }
 
+async function loadCatalog() {
+  catalogError.value = '';
+  try {
+    catalog.value = await api.get('/management/cadastros');
+  } catch (failure) {
+    catalogError.value = failure.message;
+  }
+}
+
+function updateCatalog(item) {
+  catalog.value = [...catalog.value.filter((current) => current.id !== item.id), item].sort(
+    (a, b) => Number(b.ativo) - Number(a.ativo) || a.nome.localeCompare(b.nome, 'pt-BR')
+  );
+  reload();
+}
+
+function openCatalog() {
+  dialog.value.close();
+  aba.value = 'financeiro';
+  financeArea.value = 'cadastros';
+}
+
 async function openForm(type, item) {
   notice.value = '';
   formError.value = '';
   formType.value = type;
-  draft.value = type === 'settings' ? { ...metas.value } : item ? { ...item, pagamento: type === 'payment' ? today : item.pagamento } : {};
+  draft.value = type === 'settings' ? { ...metas.value }
+    : item ? { ...item, pagamento: type === 'payment' ? today : item.pagamento }
+      : { mes: mes.value, categoria_id: null, subcategoria_id: null, forma_id: null, banco_id: null };
   await nextTick();
   dialog.value.showModal();
 }
@@ -361,9 +449,10 @@ async function save() {
   const numeric = (value) => value == null || value === '' ? null : Number(value);
   try {
     if (formType.value === 'expense') {
-      await api.post('/management/despesas', { ...values, mes: mes.value, valor: numeric(values.valor) });
+      await api.post('/management/despesas', { ...values, valor: numeric(values.valor) });
       notice.value = 'Despesa registrada.';
       aba.value = 'financeiro';
+      financeArea.value = 'despesas';
     } else if (formType.value === 'settings') {
       await api.put('/management/metas/' + mes.value, {
         orcamento: numeric(values.orcamento), distribuicao: numeric(values.distribuicao), saldo: numeric(values.saldo),
@@ -372,11 +461,14 @@ async function save() {
       notice.value = 'Dados da competência atualizados.';
     } else {
       const pagar = formType.value === 'payment';
-      await api.patch('/management/despesas/' + values.id, { acao: pagar ? 'pagar' : 'cancelar', pagamento: values.pagamento });
+      await api.patch('/management/despesas/' + values.id, {
+        acao: pagar ? 'pagar' : 'cancelar', pagamento: values.pagamento, forma_id: values.forma_id, banco_id: values.banco_id,
+      });
       notice.value = pagar ? 'Pagamento registrado.' : 'Despesa cancelada.';
     }
     dialog.value.close();
-    await reload();
+    if (formType.value === 'expense' && values.mes !== mes.value) mes.value = values.mes;
+    else await reload();
   } catch (failure) {
     formError.value = failure.message;
   } finally {
@@ -385,11 +477,25 @@ async function save() {
 }
 watch([token, mes, cliente, canal, modalidade], reload, { immediate: true });
 watch(token, (value) => { if (value) fetchSummary(); }, { immediate: true });
+watch(token, (value) => { if (value) loadCatalog(); }, { immediate: true });
 watch(cliente, () => { modalidade.value = ''; });
 onBeforeUnmount(() => { controller?.abort(); cancelSummary(); });
 </script>
 
 <style scoped>
+.finance-nav { display:flex; flex-wrap:wrap; gap:.45rem; margin:1rem 0; }
+.finance-nav .button[aria-pressed="true"] { background:#eee8fd; color:#5732af; border-color:#dbcdf6; }
+.button.secondary-accent { color:#583bc2; }
+.button.destructive { color:#526078; }
+.button.destructive:hover { color:#9d2941; border-color:#efbfc7; background:#fff5f6; }
+.expense-period { color:#59657a; font-size:.8rem; margin:.25rem 0 0; }
+.expense-totals { display:flex; flex-wrap:wrap; gap:.55rem; margin:0 0 .9rem; }
+.expense-totals span { display:flex; align-items:center; gap:.45rem; padding:.4rem .65rem; background:#f5f3fc; color:#45346d; border-radius:8px; font-size:.8rem; }
+.expense-totals svg { width:16px; height:16px; }
+.expense-detail { display:block; margin-top:.25rem; color:#59657a; font-size:.77rem; }
+.catalog-prompt { grid-column:1 / -1; color:#5e4b88; margin:0; font-size:.82rem; }
+.payment-options { margin-top:.65rem; }
+.dialog-fields select { width:100%; min-height:38px; padding:.35rem .6rem; border:1px solid #cbd5e1; border-radius:8px; background:#fff; color:inherit; font:inherit; }
 .shell { display: flex; min-height: 100vh; background: #f3f4f6; color: #0f172a; font-family: var(--font-sans); }
 .main { flex: 1; min-width: 0; }
 .dashboard { max-width: 1660px; margin: auto; padding: 20px 26px 34px; }
@@ -434,7 +540,7 @@ thead th { font-size: 11px; text-transform: uppercase; color: #5e6a7d; }
 .notice { background: #e4fbef; color: #125f48; }
 .error { background: #fff0f0; color: #9e2536; }
 .loading { color: #4b596f; background: white; }
-.dialog { width: min(540px, calc(100% - 32px)); padding: 20px; border: 1px solid #e4e8f0; border-radius: 16px; color: #17263d; box-shadow: 0 20px 60px #17294530; }
+.dialog { width: min(540px, calc(100% - 32px)); max-height: calc(100dvh - 32px); margin: auto; padding: 20px; border: 1px solid #e4e8f0; border-radius: 16px; color: #17263d; box-shadow: 0 20px 60px #17294530; }
 .dialog::backdrop { background: #17263d70; }
 .dialog header p { margin: 4px 0 16px; color: #5e6a7d; font-size: 13px; }
 .dialog-fields { display: grid; gap: 10px; grid-template-columns: repeat(2,minmax(0,1fr)); }
@@ -467,6 +573,9 @@ tbody tr:hover { background: #faf9ff; }
 .payment-status[data-state=late] { color: #a42b3c; background: #ffedf0; }
 .dialog { padding: 24px; }
 .dialog-title { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+.dialog-icon { display:grid; place-items:center; width:40px; height:40px; flex:none; border-radius:10px; color:#583bc2; background:#f0eaff; }
+.dialog-icon.is-destructive { color:#9d2941; background:#fff0f2; }
+.button.primary.confirm-destructive { background:#a72c43; border-color:#a72c43; color:white; }
 .dialog .dialog-title p { margin: 4px 0 0; }
 .dialog-title .button { margin-left: auto; }
 @media (max-width: 370px) {
